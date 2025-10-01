@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/easytocloud/ca-uvx/compare/v1.0.0...v1.1.0) (2025-10-01)
+
+
+### Features
+
+* updated workflow ([fbbceca](https://github.com/easytocloud/ca-uvx/commit/fbbceca24449bd10178f0d30588243dac499ea5f))
+
 # 1.0.0 (2025-10-01)
 
 
