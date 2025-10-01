@@ -1,3 +1,10 @@
+## [1.1.1](https://github.com/easytocloud/ca-uvx/compare/v1.1.0...v1.1.1) (2025-10-01)
+
+
+### Bug Fixes
+
+* use GITHUB_TOKEN for semantic-release with proper permissions ([3ec9545](https://github.com/easytocloud/ca-uvx/commit/3ec9545d2179eb9223f3dbb7b61b4df16876fe04))
+
 # [1.1.0](https://github.com/easytocloud/ca-uvx/compare/v1.0.0...v1.1.0) (2025-10-01)
 
 
