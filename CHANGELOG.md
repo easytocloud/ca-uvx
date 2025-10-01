@@ -1,3 +1,10 @@
+# 1.0.0 (2025-10-01)
+
+
+### Features
+
+* initial commit for ca-uvx ([e80fa7c](https://github.com/easytocloud/ca-uvx/commit/e80fa7c2a49d832b18706da7b853b74cd879f8db))
+
 # Changelog
 
 All notable changes to this project will be documented in this file.
