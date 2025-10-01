@@ -1,0 +1,86 @@
+#!/bin/bash
+#
+# ca-uvx - CodeArtifact wrapper for uvx/uv
+#
+# This script wraps uvx (or uv) to automatically configure AWS CodeArtifact
+# as the package index, handling authentication transparently.
+#
+
+set -e
+
+# Configuration from environment variables
+DOMAIN="${AWS_CODEARTIFACT_DOMAIN:-}"
+REPOSITORY="${AWS_CODEARTIFACT_REPOSITORY:-}"
+REGION="${AWS_REGION:-us-east-1}"
+ACCOUNT_ID="${AWS_ACCOUNT_ID:-}"
+
+# Function to show usage
+usage() {
+    cat <<EOF
+ca-uvx - CodeArtifact wrapper for uvx/uv
+
+Usage: ca-uvx [uvx-options] package-name [package-args...]
+
+Environment Variables:
+  AWS_CODEARTIFACT_DOMAIN      CodeArtifact domain name (required)
+  AWS_CODEARTIFACT_REPOSITORY  CodeArtifact repository name (required)
+  AWS_REGION                   AWS region (default: us-east-1)
+  AWS_ACCOUNT_ID               AWS account ID (auto-detected if not set)
+
+Examples:
+  ca-uvx black --help
+  ca-uvx --with pytest mypackage
+
+For more information: https://github.com/easytocloud/ca-uvx
+EOF
+    exit 1
+}
+
+# Check for required configuration
+if [ -z "$DOMAIN" ] || [ -z "$REPOSITORY" ]; then
+    echo "Error: AWS_CODEARTIFACT_DOMAIN and AWS_CODEARTIFACT_REPOSITORY must be set" >&2
+    echo "" >&2
+    usage
+fi
+
+# Auto-detect account ID if not provided
+if [ -z "$ACCOUNT_ID" ]; then
+    ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text 2>/dev/null || true)
+    if [ -z "$ACCOUNT_ID" ]; then
+        echo "Error: Could not determine AWS account ID" >&2
+        echo "Please set AWS_ACCOUNT_ID environment variable or configure AWS CLI" >&2
+        exit 1
+    fi
+fi
+
+# Get CodeArtifact auth token
+echo "Authenticating with CodeArtifact..." >&2
+AUTH_TOKEN=$(aws codeartifact get-authorization-token \
+    --domain "$DOMAIN" \
+    --domain-owner "$ACCOUNT_ID" \
+    --region "$REGION" \
+    --query authorizationToken \
+    --output text)
+
+if [ -z "$AUTH_TOKEN" ]; then
+    echo "Error: Failed to get CodeArtifact authorization token" >&2
+    exit 1
+fi
+
+# Construct the index URL
+INDEX_URL="https://aws:${AUTH_TOKEN}@${DOMAIN}-${ACCOUNT_ID}.d.codeartifact.${REGION}.amazonaws.com/pypi/${REPOSITORY}/simple/"
+
+# Check if uvx is available, fallback to uv
+if command -v uvx &> /dev/null; then
+    UV_CMD="uvx"
+elif command -v uv &> /dev/null; then
+    UV_CMD="uv"
+else
+    echo "Error: Neither uvx nor uv found in PATH" >&2
+    echo "Please install uv: https://github.com/astral-sh/uv" >&2
+    exit 1
+fi
+
+# Execute uvx/uv with the CodeArtifact index
+echo "Running $UV_CMD with CodeArtifact index..." >&2
+exec "$UV_CMD" --index-url "$INDEX_URL" "$@"
