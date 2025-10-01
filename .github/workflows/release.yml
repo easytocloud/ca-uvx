@@ -9,6 +9,10 @@ jobs:
   homebrew-releaser:
     runs-on: ubuntu-latest
     name: homebrew-releaser
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +33,7 @@ jobs:
         id: semantic
         uses: cycjimmy/semantic-release-action@v4
         env:
-          GH_TOKEN: ${{ steps.load-github-credentials.outputs.HOMEBREW_TAP_GITHUB_TOKEN  }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Release ca-uvx to easytocloud/homebrew-tap
         if: steps.semantic.outputs.new_release_published == 'true'
