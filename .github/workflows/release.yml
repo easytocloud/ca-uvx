@@ -1,5 +1,5 @@
 # .github/workflows/release.yml
-# Start Homebrew Releaser when a new tag is created
+# Start Homebrew Releaser upon push to main
 on:
   push:
     branches:
