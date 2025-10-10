@@ -8,7 +8,73 @@
 
 set -e
 
-# Load configuration from ~/.ca-uvxrc if it exists
+# Extract the index name from the command name
+# Example: ca-uvx -> "ca", easy-uvx -> "easy", my-ca-uvx -> "my-ca"
+SCRIPT_NAME=$(basename "$0")
+if [[ "$SCRIPT_NAME" =~ ^(.+)-uvx$ ]]; then
+    INDEX_NAME="${BASH_REMATCH[1]}"
+else
+    INDEX_NAME="ca"  # Default fallback
+fi
+
+# Function to parse uv.toml and extract CodeArtifact configuration
+# Looks for an index with name matching $INDEX_NAME
+parse_uv_toml() {
+    local toml_file="$1"
+    local target_index="$2"
+    local in_index_section=false
+    local current_index_name=""
+    local current_url=""
+
+    while IFS= read -r line; do
+        # Detect start of index section
+        if [[ "$line" =~ ^\[\[.*\.index\]\] ]]; then
+            in_index_section=true
+            current_index_name=""
+            current_url=""
+            continue
+        fi
+
+        # Detect start of another section
+        if [[ "$line" =~ ^\[.*\] ]] && [[ ! "$line" =~ ^\[\[.*\.index\]\] ]]; then
+            in_index_section=false
+            continue
+        fi
+
+        if [ "$in_index_section" = true ]; then
+            # Parse name in index section
+            if [[ "$line" =~ ^[[:space:]]*name[[:space:]]*=[[:space:]]*[\"\'](.*)[\"\'][[:space:]]*$ ]]; then
+                current_index_name="${BASH_REMATCH[1]}"
+            fi
+
+            # Parse url in index section
+            if [[ "$line" =~ ^[[:space:]]*url[[:space:]]*=[[:space:]]*[\"\'](.*)[\"\'][[:space:]]*$ ]]; then
+                current_url="${BASH_REMATCH[1]}"
+
+                # Only process if this is the target index or no name was specified
+                if [ -z "$current_index_name" ] || [ "$current_index_name" = "$target_index" ]; then
+                    # Extract CodeArtifact details from URL pattern:
+                    # https://<DOMAIN>-<ACCOUNT_ID>.d.codeartifact.<REGION>.amazonaws.com/pypi/<REPOSITORY>/simple/
+                    # Note: Domain can contain hyphens, so use .+ to match everything before the final -<ACCOUNT_ID>
+                    if [[ "$current_url" =~ https://(.+)-([0-9]+)\.d\.codeartifact\.([^.]+)\.amazonaws\.com/pypi/([^/]+) ]]; then
+                        [[ -z "$AWS_CODEARTIFACT_DOMAIN" ]] && export AWS_CODEARTIFACT_DOMAIN="${BASH_REMATCH[1]}"
+                        [[ -z "$AWS_CODEARTIFACT_ACCOUNT_ID" ]] && export AWS_CODEARTIFACT_ACCOUNT_ID="${BASH_REMATCH[2]}"
+                        [[ -z "$AWS_CODEARTIFACT_REGION" ]] && export AWS_CODEARTIFACT_REGION="${BASH_REMATCH[3]}"
+                        [[ -z "$AWS_CODEARTIFACT_REPOSITORY" ]] && export AWS_CODEARTIFACT_REPOSITORY="${BASH_REMATCH[4]}"
+                        break  # Found valid CodeArtifact configuration
+                    fi
+                fi
+            fi
+        fi
+    done < "$toml_file"
+}
+
+# Load configuration from ~/.config/uv/uv.toml if it exists
+if [ -f "$HOME/.config/uv/uv.toml" ]; then
+    parse_uv_toml "$HOME/.config/uv/uv.toml" "$INDEX_NAME"
+fi
+
+# Load configuration from ~/.ca-uvxrc if it exists (takes precedence over uv.toml)
 if [ -f "$HOME/.ca-uvxrc" ]; then
     while IFS='=' read -r key value; do
         # Skip comments and empty lines
@@ -67,8 +133,18 @@ Environment Variables:
   AWS_CODEARTIFACT_ACCOUNT_ID  AWS account ID (auto-detected if not set)
   AWS_CODEARTIFACT_VERBOSE     Enable verbose output (default: false)
 
-Configuration File:
-  ~/.ca-uvxrc                  Optional configuration file
+Configuration Files (in order of precedence):
+  1. Environment variables (highest priority)
+  2. ~/.ca-uvxrc (optional shell variable format)
+  3. ~/.config/uv/uv.toml (standard uv config - static parts only)
+
+  Example ~/.config/uv/uv.toml:
+    [[tool.uv.index]]
+    name = "ca"
+    url = "https://<DOMAIN>-<ACCOUNT_ID>.d.codeartifact.<REGION>.amazonaws.com/pypi/<REPOSITORY>/simple/"
+
+    Note: The 'name' field determines which index to use (defaults to command name prefix)
+          Use placeholders - ca-uvx extracts config and adds fresh tokens automatically
 
   Example ~/.ca-uvxrc:
     AWS_CODEARTIFACT_DOMAIN=my-domain
