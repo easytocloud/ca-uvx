@@ -1,3 +1,10 @@
+# [1.3.0](https://github.com/easytocloud/ca-uvx/compare/v1.2.0...v1.3.0) (2025-10-10)
+
+
+### Features
+
+* Add comprehensive configuration improvements and multi-repo support ([ef602ab](https://github.com/easytocloud/ca-uvx/commit/ef602abf6617244377ff8cfa14f9eee53fcf1124))
+
 # [1.2.0](https://github.com/easytocloud/ca-uvx/compare/v1.1.1...v1.2.0) (2025-10-10)
 
 
