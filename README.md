@@ -60,7 +60,7 @@ ca-uvx package-name --help
 If you already have or plan to use uv's standard configuration file, `ca-uvx` can read the static parts directly from `~/.config/uv/uv.toml`:
 
 ```toml
-[[tool.uv.index]]
+[[index]]
 name = "ca"
 url = "https://<DOMAIN>-<ACCOUNT_ID>.d.codeartifact.<REGION>.amazonaws.com/pypi/<REPOSITORY>/simple/"
 ```
@@ -130,15 +130,15 @@ This allows you to manage multiple CodeArtifact configurations using symbolic li
 1. **Configure multiple indexes in `~/.config/uv/uv.toml`:**
 
 ```toml
-[[tool.uv.index]]
+[[index]]
 name = "ca"
 url = "https://dev-domain-111111111111.d.codeartifact.us-east-1.amazonaws.com/pypi/dev-repo/simple/"
 
-[[tool.uv.index]]
+[[index]]
 name = "prod"
 url = "https://prod-domain-222222222222.d.codeartifact.us-west-2.amazonaws.com/pypi/prod-repo/simple/"
 
-[[tool.uv.index]]
+[[index]]
 name = "staging"
 url = "https://staging-domain-333333333333.d.codeartifact.eu-west-1.amazonaws.com/pypi/staging-repo/simple/"
 ```

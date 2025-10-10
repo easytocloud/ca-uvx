@@ -27,8 +27,8 @@ parse_uv_toml() {
     local current_url=""
 
     while IFS= read -r line; do
-        # Detect start of index section
-        if [[ "$line" =~ ^\[\[.*\.index\]\] ]]; then
+        # Detect start of index section ([[index]])
+        if [[ "$line" =~ ^\[\[index\]\] ]]; then
             in_index_section=true
             current_index_name=""
             current_url=""
@@ -36,7 +36,7 @@ parse_uv_toml() {
         fi
 
         # Detect start of another section
-        if [[ "$line" =~ ^\[.*\] ]] && [[ ! "$line" =~ ^\[\[.*\.index\]\] ]]; then
+        if [[ "$line" =~ ^\[\[?[^]]+\]\]? ]] && [[ ! "$line" =~ ^\[\[index\]\] ]]; then
             in_index_section=false
             continue
         fi
@@ -139,7 +139,7 @@ Configuration Files (in order of precedence):
   3. ~/.config/uv/uv.toml (standard uv config - static parts only)
 
   Example ~/.config/uv/uv.toml:
-    [[tool.uv.index]]
+    [[index]]
     name = "ca"
     url = "https://<DOMAIN>-<ACCOUNT_ID>.d.codeartifact.<REGION>.amazonaws.com/pypi/<REPOSITORY>/simple/"
 
