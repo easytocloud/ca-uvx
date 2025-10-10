@@ -1,3 +1,10 @@
+## [1.3.1](https://github.com/easytocloud/ca-uvx/compare/v1.3.0...v1.3.1) (2025-10-10)
+
+
+### Bug Fixes
+
+* Use correct TOML format [[index]] instead of [[tool.uv.index]] ([7fe4804](https://github.com/easytocloud/ca-uvx/commit/7fe48046468b112908da86c891bebeeb07bc77b2))
+
 # [1.3.0](https://github.com/easytocloud/ca-uvx/compare/v1.2.0...v1.3.0) (2025-10-10)
 
 
