@@ -43,12 +43,50 @@ ca-uvx package-name --help
 
 ### Configuration
 
-Configure your CodeArtifact settings using environment variables:
+Configure your CodeArtifact settings using environment variables or a configuration file.
+
+#### Environment Variables
 
 ```bash
 export AWS_CODEARTIFACT_DOMAIN=your-domain
 export AWS_CODEARTIFACT_REPOSITORY=your-repo
-export AWS_REGION=us-east-1  # or your preferred region
+export AWS_CODEARTIFACT_REGION=us-east-1  # optional, defaults to us-east-1
+export AWS_CODEARTIFACT_ACCOUNT_ID=123456789012  # optional, auto-detected if not set
+export AWS_CODEARTIFACT_VERBOSE=true  # optional, enables verbose output
+```
+
+#### Configuration File
+
+You can also create a `~/.ca-uvxrc` file with your settings:
+
+```bash
+# CodeArtifact Configuration
+AWS_CODEARTIFACT_DOMAIN=your-domain
+AWS_CODEARTIFACT_REPOSITORY=your-repo
+AWS_CODEARTIFACT_REGION=us-east-1
+# AWS_CODEARTIFACT_ACCOUNT_ID=123456789012  # optional
+
+# You can also use export syntax
+export AWS_CODEARTIFACT_VERBOSE=true
+```
+
+Environment variables take precedence over configuration file settings.
+
+#### Verbose Mode
+
+Enable verbose output to see what `ca-uvx` is doing:
+
+```bash
+# Using command line flag (must be first argument)
+ca-uvx --verbose package-name
+
+# Using environment variable
+export AWS_CODEARTIFACT_VERBOSE=true
+ca-uvx package-name
+
+# Using configuration file
+echo "AWS_CODEARTIFACT_VERBOSE=true" >> ~/.ca-uvxrc
+ca-uvx package-name
 ```
 
 ## How It Works

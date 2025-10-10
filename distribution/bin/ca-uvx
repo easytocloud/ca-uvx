@@ -8,28 +8,80 @@
 
 set -e
 
+# Load configuration from ~/.ca-uvxrc if it exists
+if [ -f "$HOME/.ca-uvxrc" ]; then
+    while IFS='=' read -r key value; do
+        # Skip comments and empty lines
+        [[ "$key" =~ ^[[:space:]]*# ]] && continue
+        [[ -z "$key" ]] && continue
+
+        # Remove 'export ' prefix if present
+        key="${key#export }"
+        key="${key// /}"
+
+        # Remove quotes from value
+        value="${value//\"/}"
+        value="${value//\'/}"
+        value="${value// /}"
+
+        # Export the variable if not already set in environment
+        case "$key" in
+            AWS_CODEARTIFACT_DOMAIN|AWS_CODEARTIFACT_REPOSITORY|AWS_CODEARTIFACT_REGION|AWS_CODEARTIFACT_ACCOUNT_ID|AWS_CODEARTIFACT_VERBOSE)
+                [[ -z "${!key}" ]] && export "$key=$value"
+                ;;
+        esac
+    done < "$HOME/.ca-uvxrc"
+fi
+
 # Configuration from environment variables
 DOMAIN="${AWS_CODEARTIFACT_DOMAIN:-}"
 REPOSITORY="${AWS_CODEARTIFACT_REPOSITORY:-}"
-REGION="${AWS_REGION:-us-east-1}"
-ACCOUNT_ID="${AWS_ACCOUNT_ID:-}"
+REGION="${AWS_CODEARTIFACT_REGION:-us-east-1}"
+ACCOUNT_ID="${AWS_CODEARTIFACT_ACCOUNT_ID:-}"
+VERBOSE="${AWS_CODEARTIFACT_VERBOSE:-false}"
+
+# Parse command line arguments for --verbose (only as first argument)
+if [ "${1:-}" = "--verbose" ]; then
+    VERBOSE="true"
+    shift  # Remove --verbose from arguments
+fi
+
+# Logging function that respects verbose mode
+log() {
+    if [ "$VERBOSE" = "true" ]; then
+        echo "$@" >&2
+    fi
+}
 
 # Function to show usage
 usage() {
     cat <<EOF
 ca-uvx - CodeArtifact wrapper for uvx/uv
 
-Usage: ca-uvx [uvx-options] package-name [package-args...]
+Usage: ca-uvx [--verbose] [uvx-options] package-name [package-args...]
 
 Environment Variables:
   AWS_CODEARTIFACT_DOMAIN      CodeArtifact domain name (required)
   AWS_CODEARTIFACT_REPOSITORY  CodeArtifact repository name (required)
-  AWS_REGION                   AWS region (default: us-east-1)
-  AWS_ACCOUNT_ID               AWS account ID (auto-detected if not set)
+  AWS_CODEARTIFACT_REGION      AWS region (default: us-east-1)
+  AWS_CODEARTIFACT_ACCOUNT_ID  AWS account ID (auto-detected if not set)
+  AWS_CODEARTIFACT_VERBOSE     Enable verbose output (default: false)
+
+Configuration File:
+  ~/.ca-uvxrc                  Optional configuration file
+
+  Example ~/.ca-uvxrc:
+    AWS_CODEARTIFACT_DOMAIN=my-domain
+    AWS_CODEARTIFACT_REPOSITORY=my-repo
+    AWS_CODEARTIFACT_REGION=us-west-2
+    # AWS_CODEARTIFACT_ACCOUNT_ID=123456789012
+
+Options:
+  --verbose                    Enable verbose output
 
 Examples:
   ca-uvx black --help
-  ca-uvx --with pytest mypackage
+  ca-uvx --verbose --with pytest mypackage
 
 For more information: https://github.com/easytocloud/ca-uvx
 EOF
@@ -54,13 +106,13 @@ if [ -z "$ACCOUNT_ID" ]; then
 fi
 
 # Get CodeArtifact auth token
-echo "Authenticating with CodeArtifact..." >&2
+log "Authenticating with CodeArtifact..."
 AUTH_TOKEN=$(aws codeartifact get-authorization-token \
     --domain "$DOMAIN" \
     --domain-owner "$ACCOUNT_ID" \
     --region "$REGION" \
     --query authorizationToken \
-    --output text)
+    --output text 2>/dev/null)
 
 if [ -z "$AUTH_TOKEN" ]; then
     echo "Error: Failed to get CodeArtifact authorization token" >&2
@@ -69,6 +121,7 @@ fi
 
 # Construct the index URL
 INDEX_URL="https://aws:${AUTH_TOKEN}@${DOMAIN}-${ACCOUNT_ID}.d.codeartifact.${REGION}.amazonaws.com/pypi/${REPOSITORY}/simple/"
+log "Using CodeArtifact index: ${DOMAIN}-${ACCOUNT_ID}.d.codeartifact.${REGION}.amazonaws.com/pypi/${REPOSITORY}"
 
 # Check if uvx is available, fallback to uv
 if command -v uvx &> /dev/null; then
@@ -82,5 +135,5 @@ else
 fi
 
 # Execute uvx/uv with the CodeArtifact index
-echo "Running $UV_CMD with CodeArtifact index..." >&2
+log "Running $UV_CMD with CodeArtifact index..."
 exec "$UV_CMD" --index-url "$INDEX_URL" "$@"
