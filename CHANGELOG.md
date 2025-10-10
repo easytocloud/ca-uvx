@@ -1,3 +1,10 @@
+# [1.2.0](https://github.com/easytocloud/ca-uvx/compare/v1.1.1...v1.2.0) (2025-10-10)
+
+
+### Features
+
+* added config file ([4ae99d7](https://github.com/easytocloud/ca-uvx/commit/4ae99d73db442532bf836a6fe14df7ce7a359c2c))
+
 ## [1.1.1](https://github.com/easytocloud/ca-uvx/compare/v1.1.0...v1.1.1) (2025-10-01)
 
 
